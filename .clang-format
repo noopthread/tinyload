@@ -1,0 +1,15 @@
+UseTab: Never
+IndentWidth: 4
+ColumnLimit: 100
+
+AllowShortFunctionsOnASingleLine: None
+AllowShortLoopsOnASingleLine: true
+AllowShortIfStatementsOnASingleLine: true
+
+BinPackArguments: false
+BinPackParameters: false
+AllowAllArgumentsOnNextLine: false
+AllowAllParametersOfDeclarationOnNextLine: false
+AlignAfterOpenBracket: BlockIndent
+
+AlignEscapedNewlines: Left
