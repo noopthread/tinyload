@@ -1,7 +1,7 @@
 // A C++20 single-header library for loading numbers from a .ini config file,
 // as well as hot-reloading configs/resources on the fly.
 //
-// version: v0.5 (2026-12-02)
+// version: v0.6 (2026-12-02)
 
 #pragma once
 #include <algorithm>
@@ -257,12 +257,12 @@ class ConfigLoader {
     string prase_error(string message) {
         stringstream ss;
         ss << top_level_call << "\n";
-        if (current_file != "") ss << "Error while parsing " << current_file << "\n";
+        if (current_file != "") ss << "Error while parsing " << current_file.string() << "\n";
         ss << message;
         return ss.str();
     }
 
-    string current_file{};
+    fs::path current_file{};
     string top_level_call{};
     unordered_map<string, float *> variables{};
 };
