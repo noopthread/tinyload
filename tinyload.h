@@ -1,7 +1,7 @@
 // A C++20 single-header library for loading numbers from a .ini config file,
 // as well as hot-reloading configs/resources on the fly.
 //
-// version: v0.4 (2026-12-01)
+// version: v0.5 (2026-12-02)
 
 #pragma once
 #include <algorithm>
@@ -48,7 +48,7 @@ template <typename T> class Handler {
     void poll() {
         for (auto &[path, addr, last] : list) {
             time new_time = fs::last_write_time(path);
-            if (new_time <= last) continue;
+            if (new_time == last) continue;
             last = new_time;
             if (!loaded) unload(*addr);
             *addr = load(path.c_str());
@@ -298,7 +298,7 @@ generate_config_header(fs::path input_ini, fs::path output_header, string var_na
     stringstream ss;
     ss << "#pragma once\n";
     ss << "#include \"tinyload.h\"\n\n";
-    ss << "inline struct {\n";
+    ss << "struct __" << var_name << "_t {\n";
     ss << "    tinyload::ConfigLoader _loader;\n";
     ss << "    tinyload::Handler<std::monostate> _handler;\n";
     ss << "    std::monostate _init;\n";
@@ -309,7 +309,8 @@ generate_config_header(fs::path input_ini, fs::path output_header, string var_na
         }
         ss << "    } " << group << ";\n";
     }
-    ss << "} " << var_name << " = {\n";
+    ss << "};\n";
+    ss << "inline __" << var_name << "_t " << var_name << " = {\n";
     ss << "    ._loader = {},\n";
     ss << "    ._handler = {\n";
     ss << "        [](const char *path) -> std::monostate {\n";
@@ -373,13 +374,14 @@ inline optional<string> generate_handler_header(
         ss << "#include " << *additional_header_to_include << "\n";
     }
     ss << "\n";
-    ss << "inline struct {\n";
+    ss << "struct __" << var_name << "_t {\n";
     ss << "    tinyload::Handler<" << resource_type << "> _handler;\n";
     ss << "    std::monostate _init;\n";
     for (fs::path file : files) {
         ss << "    " << resource_type << " " << file.stem().string() << ";\n";
     }
-    ss << "} " << var_name << " = {\n";
+    ss << "};\n";
+    ss << "inline __" << var_name << "_t " << var_name << " = {\n";
     ss << "    ._handler = {" << loader << ", " << unloader << "},\n";
     ss << "    ._init = ([]() {\n";
     for (fs::path file : files) {
