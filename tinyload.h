@@ -1,7 +1,7 @@
 // A C++20 single-header library for loading numbers from a .ini config file,
 // as well as hot-reloading configs/resources on the fly.
 //
-// version: v0.1 (2026-12-01)
+// version: v0.2 (2026-12-01)
 
 #pragma once
 #include <algorithm>
@@ -296,6 +296,7 @@ generate_config_header(fs::path input_ini, fs::path output_header, string var_na
     }
 
     stringstream ss;
+    ss << "#pragma once\n";
     ss << "#include \"tinyload.h\"\n\n";
     ss << "inline struct {\n";
     ss << "    tinyload::ConfigLoader _loader;\n";
@@ -366,6 +367,7 @@ inline optional<string> generate_handler_header(
     }
     std::ranges::sort(files);
 
+    ss << "#pragma once\n";
     ss << "#include \"tinyload.h\"\n";
     if (additional_header_to_include.has_value()) {
         ss << "#include " << *additional_header_to_include << "\n";
