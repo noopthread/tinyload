@@ -1,7 +1,7 @@
 // A C++20 single-header library for loading numbers from a .ini config file,
 // as well as hot-reloading configs/resources on the fly.
 //
-// version: v0.2 (2026-12-01)
+// version: v0.3 (2026-12-01)
 
 #pragma once
 #include <algorithm>
@@ -287,12 +287,12 @@ generate_config_header(fs::path input_ini, fs::path output_header, string var_na
     auto result = cl.parse_from_file(input_ini);
     if (!result.has_value()) return *cl.latest_error;
 
-    unordered_map<string, unordered_set<string>> scheme;
-    for (auto [key, _] : *result) {
+    unordered_map<string, unordered_map<string, float>> scheme;
+    for (auto [key, value] : *result) {
         size_t i = key.find_first_of('.');
         string group = key.substr(0, i);
         string name = key.substr(i + 1, sv::npos);
-        scheme[group].insert(name);
+        scheme[group][name] = value;
     }
 
     stringstream ss;
@@ -304,7 +304,7 @@ generate_config_header(fs::path input_ini, fs::path output_header, string var_na
     ss << "    std::monostate _init;\n";
     for (auto [group, vars] : scheme) {
         ss << "    struct {\n";
-        for (auto name : vars) {
+        for (auto [name, _] : vars) {
             ss << "        float " << name << ";\n";
         }
         ss << "    } " << group << ";\n";
@@ -323,7 +323,7 @@ generate_config_header(fs::path input_ini, fs::path output_header, string var_na
     ss << "        " << var_name << "._handler.add(" << input_ini.filename() << ", &" << var_name
        << "._init);\n";
     for (auto [group, vars] : scheme) {
-        for (auto name : vars) {
+        for (auto [name, _] : vars) {
             ss << "        " << var_name << "._loader.add(\"" << group << "\", \"" << name
                << "\", &" << var_name << "." << group << "." << name << ");\n";
         }
@@ -332,8 +332,8 @@ generate_config_header(fs::path input_ini, fs::path output_header, string var_na
     ss << "    })(),\n";
     for (auto [group, vars] : scheme) {
         ss << "    ." << group << " = {\n";
-        for (auto name : vars) {
-            ss << "        ." << name << " = {},\n";
+        for (auto [name, value] : vars) {
+            ss << "        ." << name << " = " << value << ",\n";
         }
         ss << "    },\n";
     }
