@@ -1,7 +1,7 @@
 // A C++20 single-header library for loading numbers from a .ini config file,
 // as well as hot-reloading configs/resources on the fly.
 //
-// version: v0.6 (2026-12-02)
+// version: v0.7 (2026-12-02)
 
 #pragma once
 #include <algorithm>
@@ -281,8 +281,12 @@ inline optional<string> write_file(fs::path path, string content) {
     return nullopt;
 }
 
-inline optional<string>
-generate_config_header(fs::path input_ini, fs::path output_header, string var_name) {
+inline optional<string> generate_config_header(
+    fs::path input_ini,
+    fs::path output_header,
+    string var_name,
+    fs::path target_ini
+) {
     ConfigLoader cl{};
     auto result = cl.parse_from_file(input_ini);
     if (!result.has_value()) return *cl.latest_error;
@@ -321,7 +325,7 @@ generate_config_header(fs::path input_ini, fs::path output_header, string var_na
     ss << "        [](std::monostate) {},\n";
     ss << "    },\n";
     ss << "    ._init = ([]() {\n";
-    ss << "        " << var_name << "._handler.add(" << input_ini.filename() << ", &" << var_name
+    ss << "        " << var_name << "._handler.add(" << target_ini << ", &" << var_name
        << "._init);\n";
     for (auto [group, vars] : scheme) {
         for (auto name : vars) {
@@ -348,6 +352,7 @@ inline optional<string> generate_handler_header(
     optional<string> filter_extension,
     fs::path output_header,
     string var_name,
+    fs::path target_dir,
     string resource_type,
     string loader,
     string unloader,
@@ -385,8 +390,8 @@ inline optional<string> generate_handler_header(
     ss << "    ._handler = {" << loader << ", " << unloader << "},\n";
     ss << "    ._init = ([]() {\n";
     for (fs::path file : files) {
-        ss << "        " << var_name << "._handler.add(" << file << ", &" << var_name << "."
-           << file.stem().string() << ");\n";
+        ss << "        " << var_name << "._handler.add(" << (target_dir / file) << ", &" << var_name
+           << "." << file.stem().string() << ");\n";
     }
     ss << "        return std::monostate{};\n";
     ss << "    })(),\n";
